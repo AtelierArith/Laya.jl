@@ -22,8 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The test environment uses [sources] (Julia >= 1.11).
-        version: ['1.11', '1']
+        version: ['lts', '1.11', '1']
         os: [ubuntu-latest, macos-latest, windows-latest]
     env:
       # Code-quality checks and the Python-free end-to-end tests on a tiny random checkpoint.
@@ -31,18 +30,15 @@ jobs:
       # checkpoints (see SETUP.md) and run locally.
       LAYA_TEST_GROUPS: aqua,smoke
       HF_HUB_OFFLINE: '1'
-      # The test environment includes PythonCall (for the reference groups, not run here);
-      # point it at the runner's Python so CondaPkg does not install one while precompiling.
-      JULIA_CONDAPKG_BACKEND: 'Null'
-      JULIA_PYTHONCALL_EXE: python
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v3
-      - uses: julia-actions/julia-buildpkg@v1
-      - uses: julia-actions/julia-runtest@v1
+        with:
+          delete-old-caches: false
+      - name: Set up CPU-only test dependencies
+        run: julia --project=test/ci -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
+      - name: Run Aqua and smoke tests
+        run: julia --project=test/ci --check-bounds=yes test/runtests.jl
