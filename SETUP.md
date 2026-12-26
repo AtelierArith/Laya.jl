@@ -5,7 +5,8 @@ What each part of the repository needs:
 | to … | needs |
 |---|---|
 | use `Laya` (CPU inference) | Julia ≥ 1.10 only. Checkpoints are downloaded on first use. |
-| run `Laya`'s tests or `reference/` | `extern/laya-mlx` with its venv, plus `LocalPreferences.toml` |
+| run the Aqua and CPU smoke tests | Julia ≥ 1.10 (see [Checks](#checks)) |
+| run the reference tests or `reference/` | `extern/laya-mlx` with its venv, plus `LocalPreferences.toml` |
 | use or test `LayaMLX` | the above, plus mlx-c built into `deps/usr` (Apple silicon only) |
 | run `benchmark/` | everything above, plus the checkpoints in the Hugging Face cache |
 
@@ -93,6 +94,18 @@ extern/laya-mlx/.venv/bin/hf download aac6fef/laya-multilingual-mlx    # 322M
 ```
 
 ## Checks
+
+To reproduce the CPU checks in CI, run the following from the repository root
+with Julia 1.10 or newer. The `test/ci` environment uses the local checkout and
+Aqua. It runs both tiny checkpoint tests without Python, GPU packages, submodules
+or model downloads.
+
+```bash
+julia --project=test/ci -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'
+LAYA_TEST_GROUPS=aqua,smoke HF_HUB_OFFLINE=1 julia --project=test/ci --check-bounds=yes test/runtests.jl
+```
+
+For the reference and backend checks, follow the full setup above and run
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.test()'                  # Laya vs reference
